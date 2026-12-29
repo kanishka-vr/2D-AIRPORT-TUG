@@ -191,28 +191,103 @@
     });
   }
 
-  // Lightweight Web Audio sound effects (no external files)
+  // Lightweight Web Audio sound effects & ambient music (no external files)
   let audioCtx = null;
-  function playTone(freq, duration = 0.12, type = "sine", volume = 0.08) {
+  let soundEnabled = true;
+  let musicTimer = null;
+  let musicStep = 0;
+  let engineOsc = null;
+  let engineGain = null;
+  let lastWarningBeep = 0;
+
+  const btnSound = document.getElementById("btn-sound");
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function startEngineHum() {
+    const ac = ensureAudio();
+    if (!ac || engineOsc) return;
+    engineOsc = ac.createOscillator();
+    engineGain = ac.createGain();
+    engineOsc.type = "triangle";
+    engineOsc.frequency.setValueAtTime(55, ac.currentTime);
+    engineGain.gain.setValueAtTime(0, ac.currentTime);
+    engineOsc.connect(engineGain);
+    engineGain.connect(ac.destination);
+    engineOsc.start();
+  }
+
+  function updateEngineHum() {
+    if (!engineOsc || !engineGain || !audioCtx) return;
+    const active = soundEnabled && gameState === "playing";
+    const speedRatio = Math.min(1, Math.abs(tug.speed) / tug.maxSpeed);
+    const targetFreq = 52 + speedRatio * 58;
+    const targetVol = active ? 0.015 + speedRatio * 0.032 : 0;
+    engineOsc.frequency.setTargetAtTime(targetFreq, audioCtx.currentTime, 0.06);
+    engineGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.08);
+  }
+
+  function startMusic() {
+    if (musicTimer || !soundEnabled) return;
+    const notes = [196, 220, 246.94, 293.66, 246.94, 220, 174.61, 196];
+    musicTimer = setInterval(() => {
+      if (!soundEnabled || gameState !== "playing") return;
+      const freq = notes[musicStep % notes.length];
+      musicStep += 1;
+      playTone(freq, 0.42, "sine", 0.025);
+    }, 520);
+  }
+
+  function stopMusic() {
+    if (musicTimer) {
+      clearInterval(musicTimer);
+      musicTimer = null;
+    }
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    if (btnSound) btnSound.textContent = soundEnabled ? "Sound: ON" : "Sound: OFF";
+    if (soundEnabled) {
+      ensureAudio();
+      startEngineHum();
+      if (gameState === "playing") startMusic();
+    } else {
+      stopMusic();
+      updateEngineHum();
+    }
+  }
+
+  function playTone(freq, duration = 0.12, type = "sine", volume = 0.08) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    try {
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.frequency.setValueAtTime(freq, ac.currentTime);
+      gain.gain.setValueAtTime(volume, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(ac.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      osc.stop(ac.currentTime + duration);
     } catch (_) {
       // Audio optional
     }
   }
 
   function playSfx(kind) {
+    if (!soundEnabled) return;
     if (kind === "connect") {
       playTone(320, 0.07, "triangle", 0.09);
       setTimeout(() => playTone(480, 0.1, "triangle", 0.09), 65);
@@ -220,6 +295,12 @@
       playTone(360, 0.07, "triangle", 0.07);
     } else if (kind === "hit") {
       playTone(110, 0.16, "sawtooth", 0.08);
+    } else if (kind === "warn") {
+      const now = performance.now();
+      if (now - lastWarningBeep < 1400) return;
+      lastWarningBeep = now;
+      playTone(620, 0.08, "square", 0.03);
+      setTimeout(() => playTone(620, 0.08, "square", 0.03), 120);
     } else if (kind === "deliver") {
       playTone(523, 0.1, "sine", 0.09);
       setTimeout(() => playTone(659, 0.14, "sine", 0.09), 90);
@@ -260,6 +341,14 @@
   function setState(newState) {
     gameState = newState;
     hudStatus.textContent = newState.toUpperCase();
+
+    if (newState === "playing") {
+      startEngineHum();
+      startMusic();
+    } else {
+      stopMusic();
+      updateEngineHum();
+    }
 
     if (newState === "menu") showOverlay("menu");
     else if (newState === "paused") showOverlay("paused");
@@ -463,6 +552,7 @@
     checkCollisions();
     checkGoal();
     updateTraffic(dt);
+    updateEngineHum();
 
     hudTime.textContent = formatTime(remainingTime);
     hudTime.style.color = remainingTime <= 15 ? "#ef4444" : "";
@@ -536,6 +626,7 @@
       if (warningTimer <= 0.1) {
         showWarning("TRAFFIC BLOCKED — CLEAR SERVICE LANE (-10 pts)", "traffic", 0.5);
       }
+      playSfx("warn");
       trafficPenaltyTimer += 1 / 60;
       if (trafficPenaltyTimer >= 0.8) {
         score = Math.max(0, score - 10);
@@ -1221,6 +1312,7 @@
 
     if (e.code === "KeyP") togglePause();
     if (e.code === "KeyE") toggleConnect();
+    if (e.code === "KeyM") toggleSound();
     if (e.code === "KeyR" && (gameState === "playing" || gameState === "paused" || gameState === "gameover")) {
       startLevel(currentLevelIndex);
     }
@@ -1230,6 +1322,7 @@
     keys.delete(e.code);
   });
 
+  if (btnSound) btnSound.addEventListener("click", toggleSound);
   document.getElementById("btn-restart").addEventListener("click", () => startLevel(currentLevelIndex));
   document.getElementById("btn-pause").addEventListener("click", togglePause);
   document.getElementById("btn-menu").addEventListener("click", () => setState("menu"));
