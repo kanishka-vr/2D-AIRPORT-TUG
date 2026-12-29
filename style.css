@@ -303,6 +303,74 @@ kbd {
   flex-wrap: wrap;
 }
 
+.touch-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 4px 0;
+  user-select: none;
+}
+
+.dpad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dpad-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action-pad {
+  display: flex;
+  gap: 8px;
+}
+
+.ctrl-btn {
+  min-width: 52px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: rgba(30, 41, 59, 0.92);
+  color: var(--text-main);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  transition: background-color 0.1s ease, transform 0.08s ease, border-color 0.1s ease;
+}
+
+.ctrl-btn:hover {
+  border-color: var(--accent);
+}
+
+.ctrl-btn.pressed,
+.ctrl-btn:active {
+  background: var(--accent);
+  color: #111827;
+  transform: scale(0.96);
+}
+
+.ctrl-action {
+  padding: 0 16px;
+  font-size: 0.85rem;
+}
+
+.ctrl-brake {
+  padding: 0 16px;
+  font-size: 0.85rem;
+  border-color: rgba(239, 68, 68, 0.5);
+}
+
+.ctrl-brake.pressed,
+.ctrl-brake:active {
+  background: var(--danger);
+  color: #fff;
+}
+
 .footer-bar {
   display: flex;
   justify-content: space-between;

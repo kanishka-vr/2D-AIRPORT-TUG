@@ -862,6 +862,29 @@
   document.getElementById("btn-retry").addEventListener("click", () => startLevel(currentLevelIndex));
   document.getElementById("btn-gameover-menu").addEventListener("click", () => setState("menu"));
 
+  // On-screen arrow & action controls
+  document.querySelectorAll(".ctrl-btn[data-key]").forEach((btn) => {
+    const code = btn.dataset.key;
+    const press = (e) => {
+      e.preventDefault();
+      keys.add(code);
+      btn.classList.add("pressed");
+    };
+    const release = () => {
+      keys.delete(code);
+      btn.classList.remove("pressed");
+    };
+    btn.addEventListener("pointerdown", press);
+    btn.addEventListener("pointerup", release);
+    btn.addEventListener("pointerleave", release);
+    btn.addEventListener("pointercancel", release);
+  });
+
+  const btnTouchConnect = document.getElementById("btn-touch-connect");
+  if (btnTouchConnect) {
+    btnTouchConnect.addEventListener("click", toggleConnect);
+  }
+
   // Boot
   buildLevelGrid();
   loadLevel(0);
