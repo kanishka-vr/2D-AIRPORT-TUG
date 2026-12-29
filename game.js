@@ -35,6 +35,15 @@
   let lastTimestamp = 0;
   let beaconTimer = 0;
   let hitCooldown = 0;
+  let warningText = "";
+  let warningKind = "traffic"; // "traffic" | "collision"
+  let warningTimer = 0;
+
+  function showWarning(text, kind = "collision", duration = 1.6) {
+    warningText = text;
+    warningKind = kind;
+    warningTimer = duration;
+  }
 
   // Entities
   const tug = {
@@ -362,6 +371,7 @@
 
     elapsedTime += dt;
     if (hitCooldown > 0) hitCooldown -= dt;
+    if (warningTimer > 0) warningTimer -= dt;
 
     const forward = keys.has("ArrowUp") || keys.has("KeyW");
     const backward = keys.has("ArrowDown") || keys.has("KeyS");
@@ -459,6 +469,7 @@
           health -= obs.type === "cone" ? 10 : 22;
           hitCooldown = 0.55;
           playSfx("hit");
+          showWarning(obs.type === "cone" ? "COLLISION! HIT CONE (-10%)" : "COLLISION! OBSTACLE IMPACT (-22%)", "collision", 1.8);
         }
         tug.speed *= -0.45;
         if (health <= 0) {
@@ -467,6 +478,59 @@
           setState("gameover");
         }
         return;
+      }
+    }
+
+    // Collisions with moving airport service vehicles
+    for (const v of trafficVehicles) {
+      const rect = { x: v.x - v.w / 2, y: v.y - v.h / 2, w: v.w, h: v.h };
+      const hitTug = circleIntersectsRect(tug.x, tug.y, 16, rect);
+      const hitPlane = connectedAircraft
+        ? circleIntersectsRect(connectedAircraft.x, connectedAircraft.y, 18, rect)
+        : false;
+      if (hitTug || hitPlane) {
+        if (hitCooldown <= 0) {
+          health -= 15;
+          hitCooldown = 0.65;
+          playSfx("hit");
+          showWarning(`COLLISION WITH ${v.label} VEHICLE (-15%)`, "collision", 1.8);
+        }
+        tug.speed *= -0.4;
+        if (health <= 0) {
+          health = 0;
+          hudHealth.textContent = "0%";
+          setState("gameover");
+        }
+        return;
+      }
+    }
+
+    // Traffic blocked warning (when any service vehicle is yielding)
+    const anyYielding = trafficVehicles.some((v) => v.yielding);
+    if (anyYielding && warningTimer <= 0.1) {
+      showWarning("TRAFFIC BLOCKED — CLEAR SERVICE LANE", "traffic", 0.5);
+    }
+
+    // Check bump with other parked aircraft
+    for (const ac of aircraftList) {
+      if (connectedAircraft && ac.id === connectedAircraft.id) continue;
+      if (connectedAircraft) {
+        const dist = Math.hypot(connectedAircraft.x - ac.x, connectedAircraft.y - ac.y);
+        if (dist < 42) {
+          if (hitCooldown <= 0) {
+            health -= 12;
+            hitCooldown = 0.6;
+            playSfx("hit");
+            showWarning(`AIRCRAFT PROXIMITY COLLISION (${ac.callsign})`, "collision", 1.8);
+          }
+          tug.speed *= -0.35;
+          if (health <= 0) {
+            health = 0;
+            hudHealth.textContent = "0%";
+            setState("gameover");
+          }
+          return;
+        }
       }
     }
   }
@@ -989,6 +1053,28 @@
     ctx.restore();
   }
 
+  function drawWarningBanner() {
+    if (gameState !== "playing" || warningTimer <= 0 || !warningText) return;
+    const isCollision = warningKind === "collision";
+    ctx.save();
+    ctx.fillStyle = isCollision ? "rgba(185, 28, 28, 0.92)" : "rgba(180, 83, 9, 0.92)";
+    ctx.strokeStyle = isCollision ? "#fca5a5" : "#fde68a";
+    ctx.lineWidth = 2;
+    const bw = 420;
+    const bh = 32;
+    const bx = (WIDTH - bw) / 2;
+    const by = 104;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeRect(bx, by, bw, bh);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 12px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`⚠ ${warningText}`, WIDTH / 2, by + bh / 2);
+    ctx.restore();
+  }
+
   function drawMinimap(level) {
     if (gameState !== "playing") return;
     const mw = 148;
@@ -1071,6 +1157,7 @@
     aircraftList.forEach(drawAircraftUnit);
     drawTug();
     drawConnectPrompt();
+    drawWarningBanner();
     drawMinimap(level);
   }
 
