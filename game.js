@@ -895,6 +895,34 @@
     ctx.stroke();
     ctx.restore();
 
+    // Realistic runway aiming points (touchdown zone bars)
+    ctx.fillStyle = "rgba(248, 250, 252, 0.8)";
+    ctx.fillRect(190, rwY + 12, 54, 10);
+    ctx.fillRect(190, rwY + rwH - 22, 54, 10);
+    ctx.fillRect(WIDTH - 244, rwY + 12, 54, 10);
+    ctx.fillRect(WIDTH - 244, rwY + rwH - 22, 54, 10);
+
+    // Painted taxiway designation boxes on apron
+    const taxiSigns = [
+      { x: 240, y: 128, label: "TWY A" },
+      { x: 550, y: 128, label: "TWY B" },
+      { x: 860, y: 128, label: "TWY C" }
+    ];
+    taxiSigns.forEach((s) => {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(s.x - 26, s.y - 9, 52, 18);
+      ctx.strokeRect(s.x - 26, s.y - 9, 52, 18);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 9px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(s.label, s.x, s.y);
+      ctx.restore();
+    });
+
     // Runway numbers
     ctx.save();
     ctx.fillStyle = "rgba(248, 250, 252, 0.85)";

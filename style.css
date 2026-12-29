@@ -420,11 +420,47 @@ kbd {
 }
 
 @media (max-width: 700px) {
-  .level-grid {
-    grid-template-columns: 1fr;
+  body {
+    padding: 8px;
+  }
+
+  .hud {
+    padding: 10px 12px;
+    justify-content: center;
+    text-align: center;
   }
 
   .hud-stats {
     gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .hud-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .panel {
+    padding: 18px 14px;
+  }
+
+  .hero-title {
+    font-size: 1.8rem !important;
+  }
+
+  .level-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ctrl-btn {
+    min-width: 46px;
+    height: 40px;
+    font-size: 0.9rem;
+  }
+
+  .footer-bar {
+    flex-direction: column;
+    text-align: center;
   }
 }
