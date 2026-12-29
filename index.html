@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Airport Tug</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud">
+      <div class="hud-brand">
+        <span class="badge">APR-TUG</span>
+        <h1>Airport Tug</h1>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="stat-label">LEVEL</span>
+          <span class="stat-value" id="hud-level">1 / 4</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">TIME</span>
+          <span class="stat-value" id="hud-time">00:00</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">HEALTH</span>
+          <span class="stat-value" id="hud-health">100%</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">STATUS</span>
+          <span class="stat-value" id="hud-status">MENU</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-restart" class="btn btn-secondary" type="button" title="Restart Level (R)">Restart</button>
+        <button id="btn-pause" class="btn btn-secondary" type="button" title="Pause (P)">Pause</button>
+        <button id="btn-menu" class="btn btn-secondary" type="button" title="Level Select">Levels</button>
+      </div>
+    </header>
+
+    <main class="stage-wrapper">
+      <div class="canvas-frame">
+        <canvas id="game-canvas" width="1100" height="620" aria-label="2D Airport Tug Game Canvas"></canvas>
+
+        <!-- Menu / Level Select Overlay -->
+        <div id="overlay-menu" class="overlay active">
+          <div class="panel">
+            <p class="eyebrow">GROUND OPERATIONS</p>
+            <h2>2D Airport Tug</h2>
+            <p class="subtitle">Push and tow aircraft safely from gate to taxiway without hitting apron obstacles.</p>
+
+            <div id="level-grid" class="level-grid"></div>
+
+            <div class="controls-legend">
+              <span><kbd>W</kbd>/<kbd>↑</kbd> Forward</span>
+              <span><kbd>S</kbd>/<kbd>↓</kbd> Reverse</span>
+              <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Steer</span>
+              <span><kbd>Space</kbd> Brake</span>
+              <span><kbd>R</kbd> Restart</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="overlay-pause" class="overlay">
+          <div class="panel panel-compact">
+            <h2>Paused</h2>
+            <p class="subtitle">Take a breather on the tarmac.</p>
+            <div class="panel-actions">
+              <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+              <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart</button>
+              <button id="btn-pause-menu" class="btn btn-secondary" type="button">Level Select</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level Complete Overlay -->
+        <div id="overlay-complete" class="overlay">
+          <div class="panel panel-compact">
+            <p class="eyebrow success">TOW COMPLETE</p>
+            <h2 id="complete-title">Level Cleared!</h2>
+            <p class="subtitle" id="complete-summary">Aircraft parked cleanly inside the target box.</p>
+            <div class="panel-actions">
+              <button id="btn-next-level" class="btn btn-primary" type="button">Next Level</button>
+              <button id="btn-complete-retry" class="btn btn-secondary" type="button">Replay</button>
+              <button id="btn-complete-menu" class="btn btn-secondary" type="button">Levels</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="overlay-gameover" class="overlay">
+          <div class="panel panel-compact">
+            <p class="eyebrow danger">GROUND INCIDENT</p>
+            <h2>Too Much Damage</h2>
+            <p class="subtitle">The tug or aircraft sustained critical damage. Try again.</p>
+            <div class="panel-actions">
+              <button id="btn-retry" class="btn btn-primary" type="button">Try Again</button>
+              <button id="btn-gameover-menu" class="btn btn-secondary" type="button">Levels</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer-bar">
+      <span id="level-objective">Select a level to begin ground operations.</span>
+      <span class="footer-hint">Align the aircraft inside the glowing yellow target zone to complete each shift.</span>
+    </footer>
+  </div>
+
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
