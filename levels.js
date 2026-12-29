@@ -54,21 +54,76 @@ const LEVELS = [
     id: 2,
     name: "Hangar Turnaround",
     difficulty: "Medium",
-    description: "Make a smooth turn around the service island into Hangar B2.",
-    objective: "Level 2: Navigate around the central service island to Hangar B2.",
+    description: "Longer multi-turn route with 2 aircraft and moderate airport traffic.",
+    objective: "Level 2: Tow FL-201 and FL-202 around the service bay to their assigned gates.",
     theme: "day",
-    tugStart: { x: 210, y: 480, angle: -Math.PI / 2 },
+    tugStart: { x: 210, y: 460, angle: -Math.PI / 2 },
+    aircraft: [
+      {
+        id: "ac-201",
+        callsign: "FL-201",
+        x: 210,
+        y: 525,
+        angle: -Math.PI / 2,
+        color: "#0284c7",
+        assignedGate: { x: 880, y: 180, width: 150, height: 110, angle: 0, label: "HANGAR B2" }
+      },
+      {
+        id: "ac-202",
+        callsign: "FL-202",
+        x: 740,
+        y: 350,
+        angle: Math.PI,
+        color: "#16a34a",
+        assignedGate: { x: 165, y: 210, width: 145, height: 100, angle: 0, label: "GATE A1" }
+      }
+    ],
+    traffic: [
+      {
+        id: "tf-l2-1",
+        x: 120,
+        y: 534,
+        dir: 1,
+        speed: 62,
+        currentSpeed: 62,
+        minX: 40,
+        maxX: 1060,
+        w: 44,
+        h: 18,
+        color: "#ef4444",
+        label: "FUEL",
+        yielding: false
+      },
+      {
+        id: "tf-l2-2",
+        x: 820,
+        y: 110,
+        dir: -1,
+        speed: 58,
+        currentSpeed: 58,
+        minX: 140,
+        maxX: 980,
+        w: 38,
+        h: 16,
+        color: "#10b981",
+        label: "VAN",
+        yielding: false
+      }
+    ],
     target: { x: 880, y: 180, width: 150, height: 110, angle: 0, label: "HANGAR B2" },
     taxiLines: [
-      { x1: 210, y1: 520, x2: 210, y2: 180 },
-      { x1: 210, y1: 180, x2: 960, y2: 180 }
+      { x1: 210, y1: 500, x2: 210, y2: 180 },
+      { x1: 210, y1: 180, x2: 940, y2: 180 },
+      { x1: 740, y1: 180, x2: 740, y2: 380 },
+      { x1: 350, y1: 470, x2: 740, y2: 470 }
     ],
     obstacles: [
-      { x: 350, y: 280, w: 320, h: 160, type: "terminal", label: "SERVICE BAY" },
-      { x: 760, y: 420, w: 90, h: 42, type: "truck", label: "CATER" },
-      { x: 330, y: 90, w: 18, h: 18, type: "cone" },
-      { x: 520, y: 90, w: 18, h: 18, type: "cone" },
-      { x: 700, y: 250, w: 18, h: 18, type: "cone" }
+      { x: 350, y: 270, w: 300, h: 140, type: "terminal", label: "SERVICE BAY" },
+      { x: 790, y: 420, w: 86, h: 40, type: "truck", label: "CATER" },
+      { x: 330, y: 110, w: 18, h: 18, type: "cone" },
+      { x: 520, y: 110, w: 18, h: 18, type: "cone" },
+      { x: 685, y: 245, w: 18, h: 18, type: "cone" },
+      { x: 295, y: 380, w: 18, h: 18, type: "cone" }
     ]
   },
   {
