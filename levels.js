@@ -130,24 +130,102 @@ const LEVELS = [
     id: 3,
     name: "Apron Slalom",
     difficulty: "Hard",
-    description: "Weave past baggage carts and fuel trucks to reach Gate C3.",
-    objective: "Level 3: Thread the aircraft through the busy apron to Gate C3.",
+    description: "3 aircraft, different gate destinations, and heavy dusk traffic.",
+    objective: "Level 3: Deliver FL-301, FL-302, and FL-303 to their assigned gates through busy dusk traffic.",
     theme: "dusk",
-    tugStart: { x: 180, y: 160, angle: 0 },
-    target: { x: 900, y: 470, width: 150, height: 110, angle: 0, label: "GATE C3" },
+    tugStart: { x: 200, y: 165, angle: 0 },
+    aircraft: [
+      {
+        id: "ac-301",
+        callsign: "FL-301",
+        x: 130,
+        y: 165,
+        angle: 0,
+        color: "#0284c7",
+        assignedGate: { x: 920, y: 455, width: 140, height: 96, angle: 0, label: "GATE B3" }
+      },
+      {
+        id: "ac-302",
+        callsign: "FL-302",
+        x: 820,
+        y: 350,
+        angle: Math.PI,
+        color: "#16a34a",
+        assignedGate: { x: 140, y: 310, width: 136, height: 92, angle: 0, label: "GATE A2" }
+      },
+      {
+        id: "ac-303",
+        callsign: "FL-303",
+        x: 420,
+        y: 470,
+        angle: 0,
+        color: "#f97316",
+        assignedGate: { x: 935, y: 175, width: 136, height: 92, angle: 0, label: "GATE B1" }
+      }
+    ],
+    traffic: [
+      {
+        id: "tf-l3-1",
+        x: 110,
+        y: 534,
+        dir: 1,
+        speed: 74,
+        currentSpeed: 74,
+        minX: 40,
+        maxX: 1060,
+        w: 44,
+        h: 18,
+        color: "#ef4444",
+        label: "FUEL",
+        yielding: false
+      },
+      {
+        id: "tf-l3-2",
+        x: 960,
+        y: 550,
+        dir: -1,
+        speed: 68,
+        currentSpeed: 68,
+        minX: 40,
+        maxX: 1060,
+        w: 38,
+        h: 16,
+        color: "#0284c7",
+        label: "BAG",
+        yielding: false
+      },
+      {
+        id: "tf-l3-3",
+        x: 520,
+        y: 110,
+        dir: 1,
+        speed: 72,
+        currentSpeed: 72,
+        minX: 140,
+        maxX: 980,
+        w: 38,
+        h: 16,
+        color: "#10b981",
+        label: "VAN",
+        yielding: false
+      }
+    ],
+    target: { x: 920, y: 455, width: 140, height: 96, angle: 0, label: "GATE B3" },
     taxiLines: [
-      { x1: 120, y1: 160, x2: 520, y2: 160 },
-      { x1: 520, y1: 160, x2: 520, y2: 470 },
-      { x1: 520, y1: 470, x2: 970, y2: 470 }
+      { x1: 120, y1: 165, x2: 520, y2: 165 },
+      { x1: 520, y1: 165, x2: 520, y2: 470 },
+      { x1: 520, y1: 470, x2: 960, y2: 470 },
+      { x1: 520, y1: 310, x2: 140, y2: 310 }
     ],
     obstacles: [
-      { x: 360, y: 260, w: 90, h: 44, type: "truck", label: "FUEL" },
-      { x: 640, y: 120, w: 180, h: 110, type: "terminal", label: "GATE C1" },
-      { x: 640, y: 290, w: 80, h: 36, type: "cart", label: "BAG" },
-      { x: 180, y: 400, w: 200, h: 120, type: "terminal", label: "CARGO" },
+      { x: 350, y: 245, w: 88, h: 42, type: "truck", label: "FUEL" },
+      { x: 640, y: 125, w: 170, h: 102, type: "terminal", label: "GATE C1" },
+      { x: 635, y: 280, w: 78, h: 36, type: "cart", label: "BAG" },
+      { x: 205, y: 390, w: 165, h: 98, type: "terminal", label: "CARGO" },
       { x: 465, y: 365, w: 18, h: 18, type: "cone" },
-      { x: 785, y: 345, w: 18, h: 18, type: "cone" },
-      { x: 840, y: 240, w: 18, h: 18, type: "cone" }
+      { x: 785, y: 250, w: 18, h: 18, type: "cone" },
+      { x: 845, y: 250, w: 18, h: 18, type: "cone" },
+      { x: 585, y: 390, w: 18, h: 18, type: "cone" }
     ]
   },
   {
