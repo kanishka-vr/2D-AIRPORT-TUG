@@ -232,27 +232,130 @@ const LEVELS = [
     id: 4,
     name: "Night Shift Express",
     difficulty: "Expert",
-    description: "Tight clearances on a low-visibility apron. Zero room for error.",
-    objective: "Level 4: Complete the night tow cleanly into Gate D4.",
+    description: "Final shift: 4 aircraft, busy night traffic, complex routes & tight parking.",
+    objective: "Level 4 (FINAL): Deliver all 4 aircraft into their tight assigned gates through busy night traffic.",
     theme: "night",
-    tugStart: { x: 190, y: 500, angle: 0 },
-    target: { x: 910, y: 140, width: 150, height: 110, angle: 0, label: "GATE D4" },
+    tugStart: { x: 205, y: 495, angle: 0 },
+    aircraft: [
+      {
+        id: "ac-401",
+        callsign: "FL-401",
+        x: 135,
+        y: 495,
+        angle: 0,
+        color: "#0284c7",
+        assignedGate: { x: 945, y: 155, width: 118, height: 78, angle: 0, label: "GATE B1" }
+      },
+      {
+        id: "ac-402",
+        callsign: "FL-402",
+        x: 840,
+        y: 255,
+        angle: Math.PI,
+        color: "#16a34a",
+        assignedGate: { x: 135, y: 410, width: 118, height: 78, angle: 0, label: "GATE A3" }
+      },
+      {
+        id: "ac-403",
+        callsign: "FL-403",
+        x: 420,
+        y: 280,
+        angle: 0,
+        color: "#f97316",
+        assignedGate: { x: 945, y: 455, width: 118, height: 78, angle: 0, label: "GATE B3" }
+      },
+      {
+        id: "ac-404",
+        callsign: "FL-404",
+        x: 750,
+        y: 490,
+        angle: Math.PI,
+        color: "#a855f7",
+        assignedGate: { x: 135, y: 165, width: 118, height: 78, angle: 0, label: "GATE A1" }
+      }
+    ],
+    traffic: [
+      {
+        id: "tf-l4-1",
+        x: 100,
+        y: 534,
+        dir: 1,
+        speed: 82,
+        currentSpeed: 82,
+        minX: 40,
+        maxX: 1060,
+        w: 44,
+        h: 18,
+        color: "#ef4444",
+        label: "FUEL",
+        yielding: false
+      },
+      {
+        id: "tf-l4-2",
+        x: 980,
+        y: 550,
+        dir: -1,
+        speed: 78,
+        currentSpeed: 78,
+        minX: 40,
+        maxX: 1060,
+        w: 38,
+        h: 16,
+        color: "#0284c7",
+        label: "BAG",
+        yielding: false
+      },
+      {
+        id: "tf-l4-3",
+        x: 280,
+        y: 106,
+        dir: 1,
+        speed: 76,
+        currentSpeed: 76,
+        minX: 120,
+        maxX: 980,
+        w: 38,
+        h: 16,
+        color: "#10b981",
+        label: "VAN",
+        yielding: false
+      },
+      {
+        id: "tf-l4-4",
+        x: 860,
+        y: 122,
+        dir: -1,
+        speed: 72,
+        currentSpeed: 72,
+        minX: 120,
+        maxX: 980,
+        w: 42,
+        h: 16,
+        color: "#f59e0b",
+        label: "DE-ICE",
+        yielding: false
+      }
+    ],
+    target: { x: 945, y: 155, width: 118, height: 78, angle: 0, label: "GATE B1" },
     taxiLines: [
-      { x1: 120, y1: 500, x2: 430, y2: 500 },
-      { x1: 430, y1: 500, x2: 430, y2: 310 },
-      { x1: 430, y1: 310, x2: 710, y2: 310 },
-      { x1: 710, y1: 310, x2: 710, y2: 140 },
-      { x1: 710, y1: 140, x2: 980, y2: 140 }
+      { x1: 120, y1: 495, x2: 430, y2: 495 },
+      { x1: 430, y1: 495, x2: 430, y2: 295 },
+      { x1: 430, y1: 295, x2: 710, y2: 295 },
+      { x1: 710, y1: 295, x2: 710, y2: 155 },
+      { x1: 710, y1: 155, x2: 960, y2: 155 },
+      { x1: 710, y1: 295, x2: 960, y2: 455 }
     ],
     obstacles: [
-      { x: 80, y: 90, w: 210, h: 140, type: "terminal", label: "TERMINAL D" },
-      { x: 520, y: 400, w: 240, h: 130, type: "terminal", label: "HANGAR D" },
-      { x: 540, y: 100, w: 90, h: 42, type: "truck", label: "DE-ICE" },
-      { x: 300, y: 310, w: 68, h: 34, type: "cart", label: "BAG" },
-      { x: 830, y: 300, w: 90, h: 42, type: "truck", label: "FUEL" },
-      { x: 380, y: 205, w: 18, h: 18, type: "cone" },
-      { x: 650, y: 215, w: 18, h: 18, type: "cone" },
-      { x: 785, y: 215, w: 18, h: 18, type: "cone" }
+      { x: 220, y: 130, w: 150, h: 100, type: "terminal", label: "TERMINAL D" },
+      { x: 515, y: 385, w: 200, h: 105, type: "terminal", label: "HANGAR D" },
+      { x: 535, y: 130, w: 86, h: 38, type: "truck", label: "DE-ICE" },
+      { x: 280, y: 300, w: 66, h: 34, type: "cart", label: "BAG" },
+      { x: 825, y: 315, w: 86, h: 38, type: "truck", label: "FUEL" },
+      { x: 390, y: 205, w: 18, h: 18, type: "cone" },
+      { x: 645, y: 215, w: 18, h: 18, type: "cone" },
+      { x: 775, y: 205, w: 18, h: 18, type: "cone" },
+      { x: 465, y: 405, w: 18, h: 18, type: "cone" },
+      { x: 765, y: 405, w: 18, h: 18, type: "cone" }
     ]
   }
 ];
