@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>2D Airport Tug</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+    <div class="app-shell">
+        <header class="hud">
+            <div class="hud-brand">
+                <span class="badge">APR-TUG</span>
+                <h1>Airport Tug</h1>
+            </div>
+
+            <div class="hud-stats">
+                <div class="stat">
+                    <span class="stat-label">LEVEL</span>
+                    <span class="stat-value" id="hud-level">1 / 4</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">SCORE</span>
+                    <span class="stat-value" id="hud-score">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">TIME</span>
+                    <span class="stat-value" id="hud-time">00:00</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">HEALTH</span>
+                    <span class="stat-value" id="hud-health">100%</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">STATUS</span>
+                    <span class="stat-value" id="hud-status">MENU</span>
+                </div>
+            </div>
+
+            <div class="hud-actions">
+                <button id="btn-sound" class="btn btn-secondary" type="button" title="Toggle Sound (M)">Sound:
+                    ON</button>
+                <button id="btn-restart" class="btn btn-secondary" type="button"
+                    title="Restart Level (R)">Restart</button>
+                <button id="btn-pause" class="btn btn-secondary" type="button" title="Pause (P)">Pause</button>
+                <button id="btn-menu" class="btn btn-secondary" type="button" title="Level Select">Levels</button>
+            </div>
+        </header>
+
+        <main class="stage-wrapper">
+            <div class="canvas-frame">
+                <canvas id="game-canvas" width="1100" height="620" aria-label="2D Airport Tug Game Canvas"></canvas>
+
+                <!-- Menu / Level Select Overlay -->
+                <div id="overlay-menu" class="overlay active">
+                    <div class="panel">
+                        <p class="eyebrow">GROUND OPERATIONS • 4 SHIFTS</p>
+                        <h2 class="hero-title">Airport-Tug</h2>
+                        <p class="subtitle">Connect, push, and tow aircraft safely to their assigned gates before time
+                            runs out.</p>
+
+                        <div class="start-actions">
+                            <button id="btn-start-play" class="btn btn-primary btn-lg" type="button">▶ Play</button>
+                            <button id="btn-instructions" class="btn btn-secondary btn-lg"
+                                type="button">Instructions</button>
+                            <button id="btn-start-restart" class="btn btn-secondary btn-lg" type="button">↻
+                                Restart</button>
+                        </div>
+
+                        <div id="level-grid" class="level-grid"></div>
+                    </div>
+                </div>
+
+                <!-- Instructions Overlay -->
+                <div id="overlay-instructions" class="overlay">
+                    <div class="panel panel-compact">
+                        <p class="eyebrow">HOW TO PLAY</p>
+                        <h2>Instructions</h2>
+                        <ul class="instructions-list">
+                            <li>Use <strong>Arrow Keys</strong> / <strong>WASD</strong> (or on-screen arrows) to drive
+                                smoothly.</li>
+                            <li>Drive near a waiting aircraft's pulsing nose beacon and press <strong>E</strong> to
+                                connect.</li>
+                            <li>Follow the yellow dashed guide line to its <strong>assigned gate</strong> and slow down
+                                to deliver.</li>
+                            <li>Avoid obstacles, parked aircraft, and moving traffic to keep your hull intact and score
+                                high.</li>
+                            <li>Complete all deliveries before the <strong>countdown timer</strong> reaches 00:00.</li>
+                        </ul>
+                        <div class="controls-legend" style="margin-bottom: 18px;">
+                            <span><kbd>Space</kbd> Brake</span>
+                            <span><kbd>E</kbd> Connect</span>
+                            <span><kbd>P</kbd> Pause</span>
+                            <span><kbd>M</kbd> Sound</span>
+                            <span><kbd>R</kbd> Restart</span>
+                        </div>
+                        <div class="panel-actions">
+                            <button id="btn-close-instructions" class="btn btn-primary" type="button">Back to
+                                Menu</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pause Overlay -->
+                <div id="overlay-pause" class="overlay">
+                    <div class="panel panel-compact">
+                        <h2>Paused</h2>
+                        <p class="subtitle">Take a breather on the tarmac.</p>
+                        <div class="panel-actions">
+                            <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+                            <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart</button>
+                            <button id="btn-pause-menu" class="btn btn-secondary" type="button">Level Select</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Level Complete Overlay -->
+                <div id="overlay-complete" class="overlay">
+                    <div class="panel panel-compact">
+                        <p class="eyebrow success">TOW COMPLETE</p>
+                        <h2 id="complete-title">Level Cleared!</h2>
+                        <p class="subtitle" id="complete-summary">Aircraft parked cleanly inside the target box.</p>
+                        <div class="panel-actions">
+                            <button id="btn-next-level" class="btn btn-primary" type="button">Next Level</button>
+                            <button id="btn-complete-retry" class="btn btn-secondary" type="button">Replay</button>
+                            <button id="btn-complete-menu" class="btn btn-secondary" type="button">Levels</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Game Over Overlay -->
+                <div id="overlay-gameover" class="overlay">
+                    <div class="panel panel-compact">
+                        <p class="eyebrow danger">GROUND INCIDENT</p>
+                        <h2 id="gameover-title">Shift Failed</h2>
+                        <p class="subtitle" id="gameover-summary">The tug or aircraft sustained critical damage. Try
+                            again.</p>
+                        <div class="panel-actions">
+                            <button id="btn-retry" class="btn btn-primary" type="button">Try Again</button>
+                            <button id="btn-gameover-menu" class="btn btn-secondary" type="button">Levels</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <div class="touch-controls" aria-label="On-screen tug controls">
+            <div class="dpad">
+                <button class="ctrl-btn" data-key="ArrowLeft" type="button" aria-label="Steer Left">◀</button>
+                <div class="dpad-mid">
+                    <button class="ctrl-btn" data-key="ArrowUp" type="button" aria-label="Forward">▲</button>
+                    <button class="ctrl-btn" data-key="ArrowDown" type="button" aria-label="Reverse">▼</button>
+                </div>
+                <button class="ctrl-btn" data-key="ArrowRight" type="button" aria-label="Steer Right">▶</button>
+            </div>
+            <div class="action-pad">
+                <button id="btn-touch-connect" class="ctrl-btn ctrl-action" type="button">Connect (E)</button>
+                <button class="ctrl-btn ctrl-brake" data-key="Space" type="button">Brake</button>
+            </div>
+        </div>
+
+        <footer class="footer-bar">
+            <span id="level-objective">Select a level to begin ground operations.</span>
+            <span class="footer-hint">Align the aircraft inside the glowing yellow target zone to complete each
+                shift.</span>
+        </footer>
+    </div>
+
+    <script src="levels.js"></script>
+    <script src="game.js"></script>
+</body>
+
+</html>
