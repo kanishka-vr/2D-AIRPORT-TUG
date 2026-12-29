@@ -605,31 +605,58 @@
       ctx.fillText(bay.label, bay.x + bay.w / 2, 585);
     });
 
-    // Painted aircraft gate stands (background markings)
+    // Painted aircraft gate stands (background markings with visible gate numbers & parking zones)
     const gates = [
-      { x: 120, y: 185, label: "GATE A1" },
-      { x: 120, y: 395, label: "GATE A2" },
-      { x: 940, y: 245, label: "GATE B1" }
+      { x: 118, y: 185, code: "A1", label: "GATE A1" },
+      { x: 118, y: 310, code: "A2", label: "GATE A2" },
+      { x: 118, y: 435, code: "A3", label: "GATE A3" },
+      { x: 965, y: 185, code: "B1", label: "GATE B1" },
+      { x: 965, y: 310, code: "B2", label: "GATE B2" },
+      { x: 965, y: 435, code: "B3", label: "GATE B3" }
     ];
     gates.forEach((g) => {
       ctx.save();
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.32)";
+      // Shaded parking zone
+      ctx.fillStyle = "rgba(245, 158, 11, 0.06)";
+      ctx.fillRect(g.x - 52, g.y - 36, 104, 72);
+
+      // Outer parking zone box
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.42)";
       ctx.lineWidth = 2;
-      ctx.strokeRect(g.x - 36, g.y - 26, 72, 52);
+      ctx.strokeRect(g.x - 52, g.y - 36, 104, 72);
+
+      // Dashed inner aircraft alignment guide
+      ctx.save();
+      ctx.strokeStyle = "rgba(253, 230, 138, 0.25)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(g.x - 42, g.y);
+      ctx.lineTo(g.x + 42, g.y);
+      ctx.stroke();
+      ctx.restore();
 
       // Lead-in stop bar
-      ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.65)";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(g.x - 16, g.y - 12);
-      ctx.lineTo(g.x - 16, g.y + 12);
+      ctx.moveTo(g.x, g.y - 16);
+      ctx.lineTo(g.x, g.y + 16);
       ctx.stroke();
 
-      ctx.fillStyle = "rgba(253, 230, 138, 0.55)";
-      ctx.font = "bold 10px ui-monospace, monospace";
+      // Gate number badge
+      ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.fillRect(g.x - 20, g.y - 31, 40, 16);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "bold 11px ui-monospace, monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(g.label, g.x, g.y + 34);
+      ctx.fillText(g.code, g.x, g.y - 23);
+
+      // Full gate label below zone
+      ctx.fillStyle = "rgba(253, 230, 138, 0.6)";
+      ctx.font = "bold 9px ui-monospace, monospace";
+      ctx.fillText(g.label, g.x, g.y + 27);
       ctx.restore();
     });
   }
@@ -903,6 +930,16 @@
     // Draw assigned gates for undelivered aircraft
     if (connectedAircraft) {
       drawTarget(connectedAircraft.assignedGate);
+      // Dashed destination guide line from towed aircraft to assigned gate
+      ctx.save();
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(connectedAircraft.x, connectedAircraft.y);
+      ctx.lineTo(connectedAircraft.assignedGate.x, connectedAircraft.assignedGate.y);
+      ctx.stroke();
+      ctx.restore();
     } else {
       aircraftList.forEach((ac) => {
         if (!ac.delivered) drawTarget(ac.assignedGate);
