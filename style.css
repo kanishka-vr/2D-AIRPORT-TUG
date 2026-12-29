@@ -279,6 +279,30 @@ body {
   transform: translateY(-2px);
 }
 
+.level-card.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.level-card.locked:hover {
+  border-color: var(--border);
+  background: #0f172a;
+  transform: none;
+}
+
+.level-meta {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #86efac;
+}
+
+.level-meta.locked-text {
+  color: #94a3b8;
+}
+
 .level-card-top {
   display: flex;
   justify-content: space-between;

@@ -402,13 +402,58 @@
     }
   }
 
+  // Persistent level progress (completed levels, best scores, unlocks)
+  const PROGRESS_KEY = "airport_tug_progress_v1";
+  let progress = { unlockedLevel: 1, completed: {}, bestScores: {} };
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(PROGRESS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        progress = {
+          unlockedLevel: Math.max(1, Number(parsed.unlockedLevel) || 1),
+          completed: parsed.completed || {},
+          bestScores: parsed.bestScores || {}
+        };
+      }
+    } catch (_) {
+      // localStorage unavailable
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    } catch (_) {
+      // localStorage unavailable
+    }
+  }
+
+  function recordLevelCompletion(levelId, finalScore) {
+    progress.completed[levelId] = true;
+    const prevBest = Number(progress.bestScores[levelId]) || 0;
+    if (finalScore > prevBest) {
+      progress.bestScores[levelId] = Math.round(finalScore);
+    }
+    if (levelId + 1 <= LEVELS.length && levelId + 1 > progress.unlockedLevel) {
+      progress.unlockedLevel = levelId + 1;
+    }
+    saveProgress();
+  }
+
   // Build level selection cards
   function buildLevelGrid() {
     levelGrid.innerHTML = "";
     LEVELS.forEach((level, idx) => {
+      const isLocked = level.id > progress.unlockedLevel;
+      const isDone = Boolean(progress.completed[level.id]);
+      const best = progress.bestScores[level.id];
+
       const card = document.createElement("button");
       card.type = "button";
-      card.className = "level-card";
+      card.className = isLocked ? "level-card locked" : "level-card";
+      card.disabled = isLocked;
       card.innerHTML = `
         <div class="level-card-top">
           <span class="level-num">LEVEL ${level.id}</span>
@@ -416,8 +461,14 @@
         </div>
         <div class="level-name">${level.name}</div>
         <div class="level-desc">${level.description}</div>
+        <div class="level-meta ${isLocked ? "locked-text" : ""}">
+          <span>${isLocked ? "🔒 LOCKED" : isDone ? "✓ CLEARED" : "PLAYABLE"}</span>
+          <span>${best !== undefined ? `BEST: ${best}` : ""}</span>
+        </div>
       `;
-      card.addEventListener("click", () => startLevel(idx));
+      if (!isLocked) {
+        card.addEventListener("click", () => startLevel(idx));
+      }
       levelGrid.appendChild(card);
     });
   }
@@ -441,7 +492,10 @@
       updateEngineHum();
     }
 
-    if (newState === "menu") showOverlay("menu");
+    if (newState === "menu") {
+      buildLevelGrid();
+      showOverlay("menu");
+    }
     else if (newState === "paused") showOverlay("paused");
     else if (newState === "complete") showOverlay("complete");
     else if (newState === "gameover") {
@@ -790,6 +844,7 @@
         const timeBonus = Math.floor(remainingTime) * 2;
         score += timeBonus;
         hudScore.textContent = `${Math.round(score)}`;
+        recordLevelCompletion(LEVELS[currentLevelIndex].id, score);
         const stars = health >= 90 && remainingTime >= 20 ? "★★★" : health >= 60 ? "★★☆" : "★☆☆";
         const isLast = currentLevelIndex === LEVELS.length - 1;
         completeTitle.textContent = isLast ? `All Shifts Cleared! ${stars}` : `Level ${LEVELS[currentLevelIndex].id} Cleared! ${stars}`;
@@ -1518,6 +1573,7 @@
   }
 
   // Boot
+  loadProgress();
   buildLevelGrid();
   loadLevel(0);
   setState("menu");
