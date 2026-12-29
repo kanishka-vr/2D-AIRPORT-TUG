@@ -46,6 +46,94 @@
   let warningKind = "traffic"; // "traffic" | "collision"
   let warningTimer = 0;
 
+  // Visual juice: particles, tire tracks & screen shake
+  let particles = [];
+  let tireTracks = [];
+  let screenShake = 0;
+  let trackTimer = 0;
+
+  function spawnBurst(x, y, color = "#22c55e", count = 18) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const speed = 55 + Math.random() * 115;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 0.55 + Math.random() * 0.45,
+        maxLife: 1,
+        size: 3 + Math.random() * 3.5,
+        color
+      });
+    }
+  }
+
+  function updateEffects(dt) {
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - 18 * dt);
+
+    // Exhaust & tire tracks when moving
+    trackTimer += dt;
+    if (gameState === "playing" && Math.abs(tug.speed) > 18 && trackTimer > 0.06) {
+      trackTimer = 0;
+      const cos = Math.cos(tug.angle);
+      const sin = Math.sin(tug.angle);
+      tireTracks.push(
+        { x: tug.x - cos * 16 - sin * 9, y: tug.y - sin * 16 + cos * 9, alpha: 0.28 },
+        { x: tug.x - cos * 16 + sin * 9, y: tug.y - sin * 16 - cos * 9, alpha: 0.28 }
+      );
+      if (tireTracks.length > 90) tireTracks.splice(0, 2);
+
+      // Subtle exhaust puff
+      particles.push({
+        x: tug.x - cos * 24,
+        y: tug.y - sin * 24,
+        vx: -cos * 16 + (Math.random() - 0.5) * 14,
+        vy: -sin * 16 + (Math.random() - 0.5) * 14,
+        life: 0.45,
+        maxLife: 0.45,
+        size: 3 + Math.random() * 2.5,
+        color: "rgba(226, 232, 240, 0.5)"
+      });
+    }
+
+    for (let i = tireTracks.length - 1; i >= 0; i--) {
+      tireTracks[i].alpha -= dt * 0.14;
+      if (tireTracks[i].alpha <= 0) tireTracks.splice(i, 1);
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function drawEffects() {
+    // Tire tracks
+    tireTracks.forEach((t) => {
+      ctx.fillStyle = `rgba(15, 23, 42, ${Math.max(0, t.alpha)})`;
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Particles
+    particles.forEach((p) => {
+      const a = Math.max(0, Math.min(1, p.life / p.maxLife));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * (0.6 + a * 0.4), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
   function showWarning(text, kind = "collision", duration = 1.6) {
     warningText = text;
     warningKind = kind;
@@ -563,6 +651,7 @@
     checkGoal();
     updateTraffic(dt);
     updateEngineHum();
+    updateEffects(dt);
 
     hudTime.textContent = formatTime(remainingTime);
     hudTime.style.color = remainingTime <= 15 ? "#ef4444" : "";
@@ -593,6 +682,8 @@
           score = Math.max(0, score - (isCone ? 50 : 100));
           hitCooldown = 0.55;
           playSfx("hit");
+          screenShake = 7;
+          spawnBurst(tug.x, tug.y, "#f97316", 12);
           showWarning(isCone ? "COLLISION! HIT CONE (-50 pts)" : "COLLISION! OBSTACLE IMPACT (-100 pts)", "collision", 1.8);
         }
         tug.speed *= -0.45;
@@ -686,6 +777,7 @@
     if (inside && Math.abs(tug.speed) < 60) {
       connectedAircraft.delivered = true;
       connectedAircraft.connected = false;
+      spawnBurst(connectedAircraft.x, connectedAircraft.y, "#22c55e", 22);
       connectedAircraft = null;
       score += 250 + (health === 100 ? 100 : 0);
       hudScore.textContent = `${Math.round(score)}`;
@@ -1191,6 +1283,22 @@
     ctx.fillRect(tug.width / 2 - 2, -tug.height / 2 + 4, 3, 5);
     ctx.fillRect(tug.width / 2 - 2, tug.height / 2 - 9, 3, 5);
 
+    // Night/Dusk headlight beam cones
+    const level = LEVELS[currentLevelIndex];
+    if (level.theme === "night" || level.theme === "dusk") {
+      const grad = ctx.createLinearGradient(tug.width / 2, 0, tug.width / 2 + 125, 0);
+      grad.addColorStop(0, "rgba(254, 249, 195, 0.34)");
+      grad.addColorStop(1, "rgba(254, 249, 195, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(tug.width / 2, -8);
+      ctx.lineTo(tug.width / 2 + 125, -42);
+      ctx.lineTo(tug.width / 2 + 125, 42);
+      ctx.lineTo(tug.width / 2, 8);
+      ctx.closePath();
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 
@@ -1271,7 +1379,12 @@
 
   function render() {
     const level = LEVELS[currentLevelIndex];
+    ctx.save();
+    if (screenShake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    }
     drawTarmac(level);
+    drawEffects();
 
     // Draw assigned gates for undelivered aircraft
     if (connectedAircraft) {
@@ -1300,6 +1413,7 @@
     drawConnectPrompt();
     drawWarningBanner();
     drawMinimap(level);
+    ctx.restore();
   }
 
   function loop(timestamp) {
