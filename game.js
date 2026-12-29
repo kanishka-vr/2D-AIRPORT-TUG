@@ -52,12 +52,10 @@
     turnRate: 2.3
   };
 
-  const aircraft = {
-    x: 110,
-    y: 300,
-    angle: 0,
-    hitchDistance: 72
-  };
+  const hitchDistance = 72;
+  let aircraftList = [];
+  let connectedAircraft = null;
+  let nearbyAircraft = null;
 
   // Build level selection cards
   function buildLevelGrid() {
@@ -105,10 +103,46 @@
     tug.y = level.tugStart.y;
     tug.angle = level.tugStart.angle;
     tug.speed = 0;
+    tug.steer = 0;
 
-    aircraft.angle = tug.angle;
-    aircraft.x = tug.x - Math.cos(tug.angle) * aircraft.hitchDistance;
-    aircraft.y = tug.y - Math.sin(tug.angle) * aircraft.hitchDistance;
+    // Spawn aircraft at different airport locations ready to connect
+    if (level.aircraft && level.aircraft.length > 0) {
+      aircraftList = level.aircraft.map((a) => ({ ...a, connected: false, delivered: false }));
+    } else {
+      aircraftList = [
+        {
+          id: "ac-1",
+          callsign: `FL-${level.id}01`,
+          x: Math.max(120, Math.min(WIDTH - 160, level.tugStart.x - Math.cos(level.tugStart.angle) * hitchDistance)),
+          y: Math.max(140, Math.min(500, level.tugStart.y - Math.sin(level.tugStart.angle) * hitchDistance)),
+          angle: level.tugStart.angle,
+          color: "#0284c7",
+          assignedGate: { ...level.target },
+          connected: false,
+          delivered: false
+        },
+        {
+          id: "ac-2",
+          callsign: `FL-${level.id}02`,
+          x: level.id % 2 === 1 ? 260 : 720,
+          y: level.id % 2 === 1 ? 430 : 230,
+          angle: 0,
+          color: "#16a34a",
+          assignedGate: {
+            x: level.id % 2 === 1 ? 910 : 180,
+            y: level.id % 2 === 1 ? 185 : 370,
+            width: 140,
+            height: 96,
+            label: level.id % 2 === 1 ? "GATE B1" : "GATE A2"
+          },
+          connected: false,
+          delivered: false
+        }
+      ];
+    }
+
+    connectedAircraft = null;
+    nearbyAircraft = null;
 
     elapsedTime = 0;
     health = 100;
@@ -117,7 +151,33 @@
     hudLevel.textContent = `${level.id} / ${LEVELS.length}`;
     hudHealth.textContent = "100%";
     hudTime.textContent = "00:00";
-    levelObjective.textContent = level.objective;
+    updateObjectiveText();
+  }
+
+  function updateObjectiveText() {
+    const level = LEVELS[currentLevelIndex];
+    const done = aircraftList.filter((a) => a.delivered).length;
+    const total = aircraftList.length;
+    if (connectedAircraft) {
+      levelObjective.textContent = `Towing ${connectedAircraft.callsign} -> ${connectedAircraft.assignedGate.label} (${done}/${total} delivered)`;
+    } else {
+      levelObjective.textContent = `${level.objective}  [${done}/${total} delivered — Drive near an aircraft and press E]`;
+    }
+  }
+
+  function toggleConnect() {
+    if (gameState !== "playing") return;
+    if (connectedAircraft) {
+      connectedAircraft.connected = false;
+      connectedAircraft = null;
+      updateObjectiveText();
+      return;
+    }
+    if (nearbyAircraft && !nearbyAircraft.delivered) {
+      connectedAircraft = nearbyAircraft;
+      connectedAircraft.connected = true;
+      updateObjectiveText();
+    }
   }
 
   function startLevel(index) {
@@ -187,12 +247,29 @@
     if (tug.y < minY) { tug.y = minY; tug.speed *= -0.25; }
     if (tug.y > maxY) { tug.y = maxY; tug.speed *= -0.25; }
 
-    // Towed aircraft follows behind tug hitch
-    const dx = tug.x - aircraft.x;
-    const dy = tug.y - aircraft.y;
-    aircraft.angle = Math.atan2(dy, dx);
-    aircraft.x = tug.x - Math.cos(aircraft.angle) * aircraft.hitchDistance;
-    aircraft.y = tug.y - Math.sin(aircraft.angle) * aircraft.hitchDistance;
+    // Connected aircraft follows behind tug hitch
+    if (connectedAircraft) {
+      const dx = tug.x - connectedAircraft.x;
+      const dy = tug.y - connectedAircraft.y;
+      connectedAircraft.angle = Math.atan2(dy, dx);
+      connectedAircraft.x = tug.x - Math.cos(connectedAircraft.angle) * hitchDistance;
+      connectedAircraft.y = tug.y - Math.sin(connectedAircraft.angle) * hitchDistance;
+      nearbyAircraft = null;
+    } else {
+      // Find closest waiting aircraft ready to connect
+      nearbyAircraft = null;
+      let bestDist = 78;
+      for (const ac of aircraftList) {
+        if (ac.delivered) continue;
+        const noseX = ac.x + Math.cos(ac.angle) * 28;
+        const noseY = ac.y + Math.sin(ac.angle) * 28;
+        const d = Math.hypot(tug.x - noseX, tug.y - noseY);
+        if (d < bestDist) {
+          bestDist = d;
+          nearbyAircraft = ac;
+        }
+      }
+    }
 
     checkCollisions();
     checkGoal();
@@ -213,7 +290,9 @@
     const level = LEVELS[currentLevelIndex];
     for (const obs of level.obstacles) {
       const hitTug = circleIntersectsRect(tug.x, tug.y, 18, obs);
-      const hitPlane = circleIntersectsRect(aircraft.x, aircraft.y, 20, obs);
+      const hitPlane = connectedAircraft
+        ? circleIntersectsRect(connectedAircraft.x, connectedAircraft.y, 20, obs)
+        : false;
 
       if (hitTug || hitPlane) {
         if (hitCooldown <= 0) {
@@ -232,22 +311,31 @@
   }
 
   function checkGoal() {
-    const target = LEVELS[currentLevelIndex].target;
+    if (!connectedAircraft) return;
+    const target = connectedAircraft.assignedGate;
     const halfW = target.width / 2;
     const halfH = target.height / 2;
 
     const inside =
-      aircraft.x > target.x - halfW &&
-      aircraft.x < target.x + halfW &&
-      aircraft.y > target.y - halfH &&
-      aircraft.y < target.y + halfH;
+      connectedAircraft.x > target.x - halfW &&
+      connectedAircraft.x < target.x + halfW &&
+      connectedAircraft.y > target.y - halfH &&
+      connectedAircraft.y < target.y + halfH;
 
     if (inside && Math.abs(tug.speed) < 60) {
-      const isLast = currentLevelIndex === LEVELS.length - 1;
-      completeTitle.textContent = isLast ? "All Shifts Cleared!" : `Level ${LEVELS[currentLevelIndex].id} Cleared!`;
-      completeSummary.textContent = `Time: ${formatTime(elapsedTime)} • Hull Health: ${Math.round(health)}%`;
-      btnNextLevel.style.display = isLast ? "none" : "inline-block";
-      setState("complete");
+      connectedAircraft.delivered = true;
+      connectedAircraft.connected = false;
+      connectedAircraft = null;
+      updateObjectiveText();
+
+      const allDelivered = aircraftList.every((a) => a.delivered);
+      if (allDelivered) {
+        const isLast = currentLevelIndex === LEVELS.length - 1;
+        completeTitle.textContent = isLast ? "All Shifts Cleared!" : `Level ${LEVELS[currentLevelIndex].id} Cleared!`;
+        completeSummary.textContent = `Time: ${formatTime(elapsedTime)} • Hull Health: ${Math.round(health)}%`;
+        btnNextLevel.style.display = isLast ? "none" : "inline-block";
+        setState("complete");
+      }
     }
   }
 
@@ -573,20 +661,21 @@
   }
 
   function drawTowBar() {
+    if (!connectedAircraft) return;
     ctx.save();
     ctx.strokeStyle = "#e2e8f0";
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(tug.x, tug.y);
-    ctx.lineTo(aircraft.x, aircraft.y);
+    ctx.lineTo(connectedAircraft.x, connectedAircraft.y);
     ctx.stroke();
     ctx.restore();
   }
 
-  function drawAircraft() {
+  function drawAircraftUnit(ac) {
     ctx.save();
-    ctx.translate(aircraft.x, aircraft.y);
-    ctx.rotate(aircraft.angle);
+    ctx.translate(ac.x, ac.y);
+    ctx.rotate(ac.angle);
 
     // Shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
@@ -595,7 +684,7 @@
     ctx.fill();
 
     // Wings
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillStyle = ac.delivered ? "#bbf7d0" : "#cbd5e1";
     ctx.beginPath();
     ctx.moveTo(6, 0);
     ctx.lineTo(-10, -46);
@@ -607,7 +696,7 @@
     ctx.fill();
 
     // Tail stabilizers
-    ctx.fillStyle = "#94a3b8";
+    ctx.fillStyle = ac.delivered ? "#86efac" : "#94a3b8";
     ctx.beginPath();
     ctx.moveTo(-24, 0);
     ctx.lineTo(-34, -18);
@@ -631,9 +720,46 @@
     ctx.fill();
 
     // Accent stripe
-    ctx.fillStyle = "#0284c7";
+    ctx.fillStyle = ac.delivered ? "#22c55e" : (ac.color || "#0284c7");
     ctx.fillRect(-28, -2, 44, 4);
 
+    // Waiting hitch beacon on nose
+    if (!ac.connected && !ac.delivered) {
+      const pulse = 0.5 + Math.sin(beaconTimer * 6) * 0.4;
+      ctx.strokeStyle = `rgba(251, 191, 36, ${pulse})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(34, 0, 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // Callsign / status tag
+    ctx.save();
+    ctx.font = "bold 10px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = ac.delivered ? "#86efac" : "#fde68a";
+    const tag = ac.delivered ? `${ac.callsign} ✓` : `${ac.callsign} → ${ac.assignedGate.label}`;
+    ctx.fillText(tag, ac.x, ac.y - 34);
+    ctx.restore();
+  }
+
+  function drawConnectPrompt() {
+    if (!nearbyAircraft || connectedAircraft || gameState !== "playing") return;
+    const x = nearbyAircraft.x;
+    const y = nearbyAircraft.y + 38;
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(x - 68, y - 12, 136, 22);
+    ctx.strokeRect(x - 68, y - 12, 136, 22);
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 11px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("PRESS E TO CONNECT", x, y - 1);
     ctx.restore();
   }
 
@@ -675,11 +801,21 @@
   function render() {
     const level = LEVELS[currentLevelIndex];
     drawTarmac(level);
-    drawTarget(level.target);
+
+    // Draw assigned gates for undelivered aircraft
+    if (connectedAircraft) {
+      drawTarget(connectedAircraft.assignedGate);
+    } else {
+      aircraftList.forEach((ac) => {
+        if (!ac.delivered) drawTarget(ac.assignedGate);
+      });
+    }
+
     drawObstacles(level.obstacles);
     drawTowBar();
-    drawAircraft();
+    aircraftList.forEach(drawAircraftUnit);
     drawTug();
+    drawConnectPrompt();
   }
 
   function loop(timestamp) {
@@ -701,6 +837,7 @@
     keys.add(e.code);
 
     if (e.code === "KeyP") togglePause();
+    if (e.code === "KeyE") toggleConnect();
     if (e.code === "KeyR" && (gameState === "playing" || gameState === "paused" || gameState === "gameover")) {
       startLevel(currentLevelIndex);
     }
