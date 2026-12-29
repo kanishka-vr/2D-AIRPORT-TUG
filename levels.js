@@ -10,6 +10,7 @@ const LEVELS = [
     difficulty: "Easy",
     description: "Beginner shift: 1 aircraft, 1 gate, straight route, minimal traffic.",
     objective: "Level 1: Connect FL-101 (press E) and tow it straight east to GATE B2.",
+    timeLimit: 60,
     theme: "day",
     tugStart: { x: 280, y: 310, angle: 0 },
     aircraft: [
@@ -56,6 +57,7 @@ const LEVELS = [
     difficulty: "Medium",
     description: "Longer multi-turn route with 2 aircraft and moderate airport traffic.",
     objective: "Level 2: Tow FL-201 and FL-202 around the service bay to their assigned gates.",
+    timeLimit: 90,
     theme: "day",
     tugStart: { x: 210, y: 460, angle: -Math.PI / 2 },
     aircraft: [
@@ -132,6 +134,7 @@ const LEVELS = [
     difficulty: "Hard",
     description: "3 aircraft, different gate destinations, and heavy dusk traffic.",
     objective: "Level 3: Deliver FL-301, FL-302, and FL-303 to their assigned gates through busy dusk traffic.",
+    timeLimit: 120,
     theme: "dusk",
     tugStart: { x: 200, y: 165, angle: 0 },
     aircraft: [
@@ -234,6 +237,7 @@ const LEVELS = [
     difficulty: "Expert",
     description: "Final shift: 4 aircraft, busy night traffic, complex routes & tight parking.",
     objective: "Level 4 (FINAL): Deliver all 4 aircraft into their tight assigned gates through busy night traffic.",
+    timeLimit: 150,
     theme: "night",
     tugStart: { x: 205, y: 495, angle: 0 },
     aircraft: [

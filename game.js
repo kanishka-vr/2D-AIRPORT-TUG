@@ -32,6 +32,7 @@
   let gameState = "menu"; // menu | playing | paused | complete | gameover
   let currentLevelIndex = 0;
   let elapsedTime = 0;
+  let remainingTime = 60;
   let health = 100;
   let score = 0;
   let trafficPenaltyTimer = 0;
@@ -318,6 +319,7 @@
     initTraffic(level);
 
     elapsedTime = 0;
+    remainingTime = level.timeLimit || 90;
     health = 100;
     score = 0;
     trafficPenaltyTimer = 0;
@@ -326,7 +328,8 @@
     hudLevel.textContent = `${level.id} / ${LEVELS.length}`;
     hudScore.textContent = "0";
     hudHealth.textContent = "100%";
-    hudTime.textContent = "00:00";
+    hudTime.textContent = formatTime(remainingTime);
+    hudTime.style.color = "";
     updateObjectiveText();
   }
 
@@ -380,6 +383,13 @@
     if (gameState !== "playing") return;
 
     elapsedTime += dt;
+    remainingTime = Math.max(0, remainingTime - dt);
+    if (remainingTime <= 0) {
+      hudTime.textContent = "00:00";
+      showWarning("TIME'S UP! SHIFT FAILED", "collision", 2.0);
+      setState("gameover");
+      return;
+    }
     if (hitCooldown > 0) hitCooldown -= dt;
     if (warningTimer > 0) warningTimer -= dt;
 
@@ -454,7 +464,8 @@
     checkGoal();
     updateTraffic(dt);
 
-    hudTime.textContent = formatTime(elapsedTime);
+    hudTime.textContent = formatTime(remainingTime);
+    hudTime.style.color = remainingTime <= 15 ? "#ef4444" : "";
     hudHealth.textContent = `${Math.max(0, Math.round(health))}%`;
     hudScore.textContent = `${Math.max(0, Math.round(score))}`;
   }
@@ -583,10 +594,13 @@
       const allDelivered = aircraftList.every((a) => a.delivered);
       if (allDelivered) {
         playSfx("clear");
-        const stars = health >= 90 && elapsedTime <= 60 ? "★★★" : health >= 60 ? "★★☆" : "★☆☆";
+        const timeBonus = Math.floor(remainingTime) * 2;
+        score += timeBonus;
+        hudScore.textContent = `${Math.round(score)}`;
+        const stars = health >= 90 && remainingTime >= 20 ? "★★★" : health >= 60 ? "★★☆" : "★☆☆";
         const isLast = currentLevelIndex === LEVELS.length - 1;
         completeTitle.textContent = isLast ? `All Shifts Cleared! ${stars}` : `Level ${LEVELS[currentLevelIndex].id} Cleared! ${stars}`;
-        completeSummary.textContent = `Score: ${Math.round(score)} • Time: ${formatTime(elapsedTime)} • Hull Health: ${Math.round(health)}%`;
+        completeSummary.textContent = `Score: ${Math.round(score)} (+${timeBonus} time bonus) • Left: ${formatTime(remainingTime)} • Hull: ${Math.round(health)}%`;
         btnNextLevel.style.display = isLast ? "none" : "inline-block";
         setState("complete");
       }
