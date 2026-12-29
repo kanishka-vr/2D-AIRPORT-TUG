@@ -162,23 +162,30 @@
       else if (tug.speed < 0) tug.speed = Math.min(0, tug.speed + tug.friction * dt);
     }
 
+    // Smooth steering interpolation
+    const targetSteer = (right ? 1 : 0) - (left ? 1 : 0);
+    tug.steer = tug.steer === undefined ? 0 : tug.steer;
+    tug.steer += (targetSteer - tug.steer) * Math.min(1, 10 * dt);
+
     // Steering scales with speed so the tug doesn't spin in place
     if (Math.abs(tug.speed) > 4) {
       const dir = tug.speed >= 0 ? 1 : -1;
-      const speedFactor = Math.min(1, Math.abs(tug.speed) / 90);
-      if (left) tug.angle -= tug.turnRate * speedFactor * dir * dt;
-      if (right) tug.angle += tug.turnRate * speedFactor * dir * dt;
+      const speedFactor = Math.min(1, Math.abs(tug.speed) / 85);
+      tug.angle += tug.steer * tug.turnRate * speedFactor * dir * dt;
     }
 
     tug.x += Math.cos(tug.angle) * tug.speed * dt;
     tug.y += Math.sin(tug.angle) * tug.speed * dt;
 
-    // Keep tug within tarmac bounds
-    const margin = 24;
-    if (tug.x < margin) { tug.x = margin; tug.speed *= -0.3; }
-    if (tug.x > WIDTH - margin) { tug.x = WIDTH - margin; tug.speed *= -0.3; }
-    if (tug.y < margin) { tug.y = margin; tug.speed *= -0.3; }
-    if (tug.y > HEIGHT - margin) { tug.y = HEIGHT - margin; tug.speed *= -0.3; }
+    // Keep tug strictly inside the paved airport apron boundaries
+    const minX = 34;
+    const maxX = WIDTH - 34;
+    const minY = 98;
+    const maxY = 550;
+    if (tug.x < minX) { tug.x = minX; tug.speed *= -0.25; }
+    if (tug.x > maxX) { tug.x = maxX; tug.speed *= -0.25; }
+    if (tug.y < minY) { tug.y = minY; tug.speed *= -0.25; }
+    if (tug.y > maxY) { tug.y = maxY; tug.speed *= -0.25; }
 
     // Towed aircraft follows behind tug hitch
     const dx = tug.x - aircraft.x;
