@@ -246,19 +246,17 @@
 
   // Rendering
   function drawTarmac(level) {
-    if (level.theme === "night") {
-      ctx.fillStyle = "#1b2433";
-    } else if (level.theme === "dusk") {
-      ctx.fillStyle = "#2b3342";
-    } else {
-      ctx.fillStyle = "#3a4250";
-    }
+    const isNight = level.theme === "night";
+    const isDusk = level.theme === "dusk";
+
+    // Base apron concrete
+    ctx.fillStyle = isNight ? "#1b2433" : isDusk ? "#2b3342" : "#3f4756";
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-    // Subtle concrete grid
-    ctx.strokeStyle = level.theme === "night"
-      ? "rgba(255, 255, 255, 0.035)"
-      : "rgba(255, 255, 255, 0.06)";
+    // Subtle concrete expansion joints
+    ctx.strokeStyle = isNight
+      ? "rgba(255, 255, 255, 0.03)"
+      : "rgba(255, 255, 255, 0.055)";
     ctx.lineWidth = 1;
     const step = 64;
     for (let x = step; x < WIDTH; x += step) {
@@ -274,12 +272,14 @@
       ctx.stroke();
     }
 
+    drawAirportEnvironment(level, isNight, isDusk);
+
     // Perimeter safety line
-    ctx.strokeStyle = "rgba(245, 158, 11, 0.35)";
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
     ctx.lineWidth = 4;
     ctx.strokeRect(14, 14, WIDTH - 28, HEIGHT - 28);
 
-    // Taxiway centerlines
+    // Level-specific active taxiway centerline
     ctx.save();
     ctx.strokeStyle = "#f59e0b";
     ctx.lineWidth = 4;
@@ -291,6 +291,207 @@
       ctx.stroke();
     });
     ctx.restore();
+  }
+
+  function drawAirportEnvironment(level, isNight, isDusk) {
+    const grassColor = isNight ? "#12241c" : isDusk ? "#1f3a2c" : "#2d5a3f";
+    const runwayColor = isNight ? "#141a24" : isDusk ? "#222936" : "#2a313d";
+    const taxiwayColor = isNight ? "#19202c" : isDusk ? "#262e3c" : "#323a48";
+    const roadColor = isNight ? "#161d29" : isDusk ? "#252c38" : "#343b46";
+
+    // Grass shoulder along the top runway edge
+    ctx.fillStyle = grassColor;
+    ctx.fillRect(0, 0, WIDTH, 92);
+    ctx.fillRect(0, 560, WIDTH, 60);
+
+    // Main Runway 09/27 along top
+    const rwY = 16;
+    const rwH = 68;
+    ctx.fillStyle = runwayColor;
+    ctx.fillRect(16, rwY, WIDTH - 32, rwH);
+
+    // Runway white edge lines
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.85)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(20, rwY + 4);
+    ctx.lineTo(WIDTH - 20, rwY + 4);
+    ctx.moveTo(20, rwY + rwH - 4);
+    ctx.lineTo(WIDTH - 20, rwY + rwH - 4);
+    ctx.stroke();
+
+    // Runway threshold piano keys (left & right)
+    ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+    for (let i = 0; i < 6; i++) {
+      const ky = rwY + 10 + i * 8.5;
+      ctx.fillRect(28, ky, 26, 4.5);
+      ctx.fillRect(WIDTH - 54, ky, 26, 4.5);
+    }
+
+    // Runway dashed white centerline
+    ctx.save();
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.9)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([28, 22]);
+    ctx.beginPath();
+    ctx.moveTo(118, rwY + rwH / 2);
+    ctx.lineTo(WIDTH - 118, rwY + rwH / 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Runway numbers
+    ctx.save();
+    ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+    ctx.font = "bold 20px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.translate(82, rwY + rwH / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillText("09", 0, 0);
+    ctx.restore();
+
+    ctx.save();
+    ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+    ctx.font = "bold 20px ui-monospace, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.translate(WIDTH - 82, rwY + rwH / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText("27", 0, 0);
+    ctx.restore();
+
+    // Runway edge lights
+    for (let lx = 36; lx < WIDTH - 36; lx += 56) {
+      ctx.fillStyle = isNight ? "rgba(254, 249, 195, 0.9)" : "rgba(254, 249, 195, 0.45)";
+      ctx.beginPath();
+      ctx.arc(lx, rwY + 2, 2.2, 0, Math.PI * 2);
+      ctx.arc(lx, rwY + rwH - 2, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Vertical taxiway connectors from runway down to apron
+    const connectors = [240, 860];
+    connectors.forEach((cx) => {
+      ctx.fillStyle = taxiwayColor;
+      ctx.fillRect(cx - 42, 84, 84, 34);
+
+      // Hold-short markings (2 solid + 2 dashed yellow lines)
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 38, 96);
+      ctx.lineTo(cx + 38, 96);
+      ctx.moveTo(cx - 38, 101);
+      ctx.lineTo(cx + 38, 101);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.moveTo(cx - 38, 106);
+      ctx.lineTo(cx + 38, 106);
+      ctx.moveTo(cx - 38, 111);
+      ctx.lineTo(cx + 38, 111);
+      ctx.stroke();
+      ctx.restore();
+
+      // Connector centerline
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, 84);
+      ctx.lineTo(cx, 118);
+      ctx.stroke();
+    });
+
+    // Lower apron vehicle service road
+    const roadY = 524;
+    const roadH = 36;
+    ctx.fillStyle = roadColor;
+    ctx.fillRect(16, roadY, WIDTH - 32, roadH);
+
+    // Solid white road edges
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.7)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(16, roadY);
+    ctx.lineTo(WIDTH - 16, roadY);
+    ctx.moveTo(16, roadY + roadH);
+    ctx.lineTo(WIDTH - 16, roadY + roadH);
+    ctx.stroke();
+
+    // Dashed white road centerline
+    ctx.save();
+    ctx.strokeStyle = "rgba(248, 250, 252, 0.65)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([14, 12]);
+    ctx.beginPath();
+    ctx.moveTo(24, roadY + roadH / 2);
+    ctx.lineTo(WIDTH - 24, roadY + roadH / 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Service road zebra crosswalk near center
+    ctx.fillStyle = "rgba(248, 250, 252, 0.55)";
+    for (let i = 0; i < 4; i++) {
+      ctx.fillRect(535, roadY + 4 + i * 8, 22, 4);
+    }
+
+    // Road label
+    ctx.fillStyle = "rgba(248, 250, 252, 0.45)";
+    ctx.font = "bold 10px ui-monospace, monospace";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText("SERVICE ROAD", 32, roadY + roadH / 2);
+
+    // Painted GSE (Ground Service Equipment) parking bays along bottom grass edge
+    const bays = [
+      { x: 140, w: 60, label: "GSE 1" },
+      { x: 210, w: 60, label: "GSE 2" },
+      { x: 830, w: 60, label: "GSE 3" },
+      { x: 900, w: 60, label: "GSE 4" }
+    ];
+    bays.forEach((bay) => {
+      ctx.fillStyle = "rgba(245, 158, 11, 0.08)";
+      ctx.fillRect(bay.x, 568, bay.w, 34);
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(bay.x, 568, bay.w, 34);
+
+      ctx.fillStyle = "rgba(253, 230, 138, 0.7)";
+      ctx.font = "bold 9px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(bay.label, bay.x + bay.w / 2, 585);
+    });
+
+    // Painted aircraft gate stands (background markings)
+    const gates = [
+      { x: 120, y: 185, label: "GATE A1" },
+      { x: 120, y: 395, label: "GATE A2" },
+      { x: 940, y: 245, label: "GATE B1" }
+    ];
+    gates.forEach((g) => {
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.32)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(g.x - 36, g.y - 26, 72, 52);
+
+      // Lead-in stop bar
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.45)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(g.x - 16, g.y - 12);
+      ctx.lineTo(g.x - 16, g.y + 12);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(253, 230, 138, 0.55)";
+      ctx.font = "bold 10px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(g.label, g.x, g.y + 34);
+      ctx.restore();
+    });
   }
 
   function drawTarget(target) {
