@@ -7,6 +7,7 @@
 
   // HUD & Overlay Elements
   const hudLevel = document.getElementById("hud-level");
+  const hudScore = document.getElementById("hud-score");
   const hudTime = document.getElementById("hud-time");
   const hudHealth = document.getElementById("hud-health");
   const hudStatus = document.getElementById("hud-status");
@@ -32,6 +33,8 @@
   let currentLevelIndex = 0;
   let elapsedTime = 0;
   let health = 100;
+  let score = 0;
+  let trafficPenaltyTimer = 0;
   let lastTimestamp = 0;
   let beaconTimer = 0;
   let hitCooldown = 0;
@@ -316,9 +319,12 @@
 
     elapsedTime = 0;
     health = 100;
+    score = 0;
+    trafficPenaltyTimer = 0;
     hitCooldown = 0;
 
     hudLevel.textContent = `${level.id} / ${LEVELS.length}`;
+    hudScore.textContent = "0";
     hudHealth.textContent = "100%";
     hudTime.textContent = "00:00";
     updateObjectiveText();
@@ -450,6 +456,7 @@
 
     hudTime.textContent = formatTime(elapsedTime);
     hudHealth.textContent = `${Math.max(0, Math.round(health))}%`;
+    hudScore.textContent = `${Math.max(0, Math.round(score))}`;
   }
 
   function circleIntersectsRect(cx, cy, r, rect) {
@@ -470,10 +477,12 @@
 
       if (hitTug || hitPlane) {
         if (hitCooldown <= 0) {
-          health -= obs.type === "cone" ? 10 : 22;
+          const isCone = obs.type === "cone";
+          health -= isCone ? 10 : 22;
+          score = Math.max(0, score - (isCone ? 50 : 100));
           hitCooldown = 0.55;
           playSfx("hit");
-          showWarning(obs.type === "cone" ? "COLLISION! HIT CONE (-10%)" : "COLLISION! OBSTACLE IMPACT (-22%)", "collision", 1.8);
+          showWarning(isCone ? "COLLISION! HIT CONE (-50 pts)" : "COLLISION! OBSTACLE IMPACT (-100 pts)", "collision", 1.8);
         }
         tug.speed *= -0.45;
         if (health <= 0) {
@@ -495,9 +504,10 @@
       if (hitTug || hitPlane) {
         if (hitCooldown <= 0) {
           health -= 15;
+          score = Math.max(0, score - 50);
           hitCooldown = 0.65;
           playSfx("hit");
-          showWarning(`COLLISION WITH ${v.label} VEHICLE (-15%)`, "collision", 1.8);
+          showWarning(`COLLISION WITH ${v.label} VEHICLE (-50 pts)`, "collision", 1.8);
         }
         tug.speed *= -0.4;
         if (health <= 0) {
@@ -509,10 +519,19 @@
       }
     }
 
-    // Traffic blocked warning (when any service vehicle is yielding)
+    // Traffic blocked warning & score deduction
     const anyYielding = trafficVehicles.some((v) => v.yielding);
-    if (anyYielding && warningTimer <= 0.1) {
-      showWarning("TRAFFIC BLOCKED — CLEAR SERVICE LANE", "traffic", 0.5);
+    if (anyYielding) {
+      if (warningTimer <= 0.1) {
+        showWarning("TRAFFIC BLOCKED — CLEAR SERVICE LANE (-10 pts)", "traffic", 0.5);
+      }
+      trafficPenaltyTimer += 1 / 60;
+      if (trafficPenaltyTimer >= 0.8) {
+        score = Math.max(0, score - 10);
+        trafficPenaltyTimer = 0;
+      }
+    } else {
+      trafficPenaltyTimer = 0;
     }
 
     // Check bump with other parked aircraft
@@ -523,9 +542,10 @@
         if (dist < 42) {
           if (hitCooldown <= 0) {
             health -= 12;
+            score = Math.max(0, score - 60);
             hitCooldown = 0.6;
             playSfx("hit");
-            showWarning(`AIRCRAFT PROXIMITY COLLISION (${ac.callsign})`, "collision", 1.8);
+            showWarning(`AIRCRAFT PROXIMITY COLLISION (${ac.callsign}) (-60 pts)`, "collision", 1.8);
           }
           tug.speed *= -0.35;
           if (health <= 0) {
@@ -555,6 +575,8 @@
       connectedAircraft.delivered = true;
       connectedAircraft.connected = false;
       connectedAircraft = null;
+      score += 250 + (health === 100 ? 100 : 0);
+      hudScore.textContent = `${Math.round(score)}`;
       playSfx("deliver");
       updateObjectiveText();
 
@@ -564,7 +586,7 @@
         const stars = health >= 90 && elapsedTime <= 60 ? "★★★" : health >= 60 ? "★★☆" : "★☆☆";
         const isLast = currentLevelIndex === LEVELS.length - 1;
         completeTitle.textContent = isLast ? `All Shifts Cleared! ${stars}` : `Level ${LEVELS[currentLevelIndex].id} Cleared! ${stars}`;
-        completeSummary.textContent = `Time: ${formatTime(elapsedTime)} • Hull Health: ${Math.round(health)}%`;
+        completeSummary.textContent = `Score: ${Math.round(score)} • Time: ${formatTime(elapsedTime)} • Hull Health: ${Math.round(health)}%`;
         btnNextLevel.style.display = isLast ? "none" : "inline-block";
         setState("complete");
       }
