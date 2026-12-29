@@ -57,6 +57,45 @@
   let connectedAircraft = null;
   let nearbyAircraft = null;
 
+  // Lightweight Web Audio sound effects (no external files)
+  let audioCtx = null;
+  function playTone(freq, duration = 0.12, type = "sine", volume = 0.08) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {
+      // Audio optional
+    }
+  }
+
+  function playSfx(kind) {
+    if (kind === "connect") {
+      playTone(320, 0.07, "triangle", 0.09);
+      setTimeout(() => playTone(480, 0.1, "triangle", 0.09), 65);
+    } else if (kind === "disconnect") {
+      playTone(360, 0.07, "triangle", 0.07);
+    } else if (kind === "hit") {
+      playTone(110, 0.16, "sawtooth", 0.08);
+    } else if (kind === "deliver") {
+      playTone(523, 0.1, "sine", 0.09);
+      setTimeout(() => playTone(659, 0.14, "sine", 0.09), 90);
+    } else if (kind === "clear") {
+      playTone(523, 0.12, "sine", 0.1);
+      setTimeout(() => playTone(659, 0.12, "sine", 0.1), 110);
+      setTimeout(() => playTone(784, 0.24, "sine", 0.1), 220);
+    }
+  }
+
   // Build level selection cards
   function buildLevelGrid() {
     levelGrid.innerHTML = "";
@@ -170,12 +209,14 @@
     if (connectedAircraft) {
       connectedAircraft.connected = false;
       connectedAircraft = null;
+      playSfx("disconnect");
       updateObjectiveText();
       return;
     }
     if (nearbyAircraft && !nearbyAircraft.delivered) {
       connectedAircraft = nearbyAircraft;
       connectedAircraft.connected = true;
+      playSfx("connect");
       updateObjectiveText();
     }
   }
@@ -298,6 +339,7 @@
         if (hitCooldown <= 0) {
           health -= obs.type === "cone" ? 10 : 22;
           hitCooldown = 0.55;
+          playSfx("hit");
         }
         tug.speed *= -0.45;
         if (health <= 0) {
@@ -326,12 +368,15 @@
       connectedAircraft.delivered = true;
       connectedAircraft.connected = false;
       connectedAircraft = null;
+      playSfx("deliver");
       updateObjectiveText();
 
       const allDelivered = aircraftList.every((a) => a.delivered);
       if (allDelivered) {
+        playSfx("clear");
+        const stars = health >= 90 && elapsedTime <= 60 ? "★★★" : health >= 60 ? "★★☆" : "★☆☆";
         const isLast = currentLevelIndex === LEVELS.length - 1;
-        completeTitle.textContent = isLast ? "All Shifts Cleared!" : `Level ${LEVELS[currentLevelIndex].id} Cleared!`;
+        completeTitle.textContent = isLast ? `All Shifts Cleared! ${stars}` : `Level ${LEVELS[currentLevelIndex].id} Cleared! ${stars}`;
         completeSummary.textContent = `Time: ${formatTime(elapsedTime)} • Hull Health: ${Math.round(health)}%`;
         btnNextLevel.style.display = isLast ? "none" : "inline-block";
         setState("complete");
@@ -798,6 +843,59 @@
     ctx.restore();
   }
 
+  function drawMinimap(level) {
+    if (gameState !== "playing") return;
+    const mw = 148;
+    const mh = 84;
+    const mx = WIDTH - mw - 16;
+    const my = HEIGHT - mh - 16;
+    const sx = mw / WIDTH;
+    const sy = mh / HEIGHT;
+
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.7)";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(mx, my, mw, mh);
+    ctx.strokeRect(mx, my, mw, mh);
+
+    // Obstacles
+    ctx.fillStyle = "#64748b";
+    level.obstacles.forEach((o) => {
+      ctx.fillRect(mx + o.x * sx, my + o.y * sy, Math.max(2, o.w * sx), Math.max(2, o.h * sy));
+    });
+
+    // Target gates
+    aircraftList.forEach((ac) => {
+      if (ac.delivered) return;
+      const g = ac.assignedGate;
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(
+        mx + (g.x - g.width / 2) * sx,
+        my + (g.y - g.height / 2) * sy,
+        g.width * sx,
+        g.height * sy
+      );
+    });
+
+    // Aircraft dots
+    aircraftList.forEach((ac) => {
+      ctx.fillStyle = ac.delivered ? "#22c55e" : "#38bdf8";
+      ctx.beginPath();
+      ctx.arc(mx + ac.x * sx, my + ac.y * sy, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Tug dot
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(mx + tug.x * sx, my + tug.y * sy, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function render() {
     const level = LEVELS[currentLevelIndex];
     drawTarmac(level);
@@ -816,6 +914,7 @@
     aircraftList.forEach(drawAircraftUnit);
     drawTug();
     drawConnectPrompt();
+    drawMinimap(level);
   }
 
   function loop(timestamp) {
