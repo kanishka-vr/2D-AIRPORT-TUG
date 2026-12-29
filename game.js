@@ -57,6 +57,123 @@
   let connectedAircraft = null;
   let nearbyAircraft = null;
 
+  // Ambient airport traffic moving along designated service paths
+  let trafficVehicles = [];
+
+  function initTraffic() {
+    trafficVehicles = [
+      {
+        id: "tf-1",
+        x: 120,
+        y: 534,
+        dir: 1,
+        speed: 68,
+        currentSpeed: 68,
+        minX: 40,
+        maxX: WIDTH - 40,
+        w: 44,
+        h: 18,
+        color: "#ef4444",
+        label: "FUEL",
+        yielding: false
+      },
+      {
+        id: "tf-2",
+        x: WIDTH - 140,
+        y: 550,
+        dir: -1,
+        speed: 58,
+        currentSpeed: 58,
+        minX: 40,
+        maxX: WIDTH - 40,
+        w: 38,
+        h: 16,
+        color: "#0284c7",
+        label: "BAG",
+        yielding: false
+      },
+      {
+        id: "tf-3",
+        x: 520,
+        y: 108,
+        dir: 1,
+        speed: 64,
+        currentSpeed: 64,
+        minX: 160,
+        maxX: WIDTH - 160,
+        w: 36,
+        h: 16,
+        color: "#10b981",
+        label: "VAN",
+        yielding: false
+      }
+    ];
+  }
+
+  function updateTraffic(dt) {
+    trafficVehicles.forEach((v) => {
+      // Check if player tug or towed aircraft is ahead on this vehicle's path
+      let blocked = false;
+      const checkPoints = [{ x: tug.x, y: tug.y, pad: 44 }];
+      if (connectedAircraft) {
+        checkPoints.push({ x: connectedAircraft.x, y: connectedAircraft.y, pad: 52 });
+      }
+      for (const pt of checkPoints) {
+        const dx = (pt.x - v.x) * v.dir;
+        const dy = Math.abs(pt.y - v.y);
+        if (dx > 0 && dx < pt.pad + 42 && dy < 32) {
+          blocked = true;
+          break;
+        }
+      }
+
+      v.yielding = blocked;
+      const targetSpeed = blocked ? 0 : v.speed;
+      v.currentSpeed += (targetSpeed - v.currentSpeed) * Math.min(1, 6 * dt);
+      v.x += v.dir * v.currentSpeed * dt;
+
+      // Wrap smoothly along designated path
+      if (v.dir === 1 && v.x > v.maxX) v.x = v.minX;
+      if (v.dir === -1 && v.x < v.minX) v.x = v.maxX;
+    });
+  }
+
+  function drawTraffic() {
+    trafficVehicles.forEach((v) => {
+      ctx.save();
+      ctx.translate(v.x, v.y);
+      if (v.dir === -1) ctx.rotate(Math.PI);
+
+      // Shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+      ctx.fillRect(-v.w / 2 + 1, -v.h / 2 + 2, v.w, v.h);
+
+      // Body
+      ctx.fillStyle = v.color;
+      ctx.fillRect(-v.w / 2, -v.h / 2, v.w, v.h);
+
+      // Windshield
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(v.w / 2 - 11, -v.h / 2 + 2, 7, v.h - 4);
+
+      // Brake lights when yielding to player
+      if (v.yielding) {
+        ctx.fillStyle = "#ff4d4d";
+        ctx.fillRect(-v.w / 2 - 1, -v.h / 2 + 2, 3, 4);
+        ctx.fillRect(-v.w / 2 - 1, v.h / 2 - 6, 3, 4);
+      }
+
+      // Flashing amber roof light
+      const on = Math.floor(beaconTimer * 6) % 2 === 0;
+      ctx.fillStyle = on ? "#fef08a" : "#f59e0b";
+      ctx.beginPath();
+      ctx.arc(-2, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    });
+  }
+
   // Lightweight Web Audio sound effects (no external files)
   let audioCtx = null;
   function playTone(freq, duration = 0.12, type = "sine", volume = 0.08) {
@@ -182,6 +299,7 @@
 
     connectedAircraft = null;
     nearbyAircraft = null;
+    initTraffic();
 
     elapsedTime = 0;
     health = 100;
@@ -314,6 +432,7 @@
 
     checkCollisions();
     checkGoal();
+    updateTraffic(dt);
 
     hudTime.textContent = formatTime(elapsedTime);
     hudHealth.textContent = `${Math.max(0, Math.round(health))}%`;
@@ -947,6 +1066,7 @@
     }
 
     drawObstacles(level.obstacles);
+    drawTraffic();
     drawTowBar();
     aircraftList.forEach(drawAircraftUnit);
     drawTug();
