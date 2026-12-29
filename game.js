@@ -69,7 +69,11 @@
   // Ambient airport traffic moving along designated service paths
   let trafficVehicles = [];
 
-  function initTraffic() {
+  function initTraffic(level) {
+    if (level && level.traffic) {
+      trafficVehicles = level.traffic.map((v) => ({ ...v }));
+      return;
+    }
     trafficVehicles = [
       {
         id: "tf-1",
@@ -308,7 +312,7 @@
 
     connectedAircraft = null;
     nearbyAircraft = null;
-    initTraffic();
+    initTraffic(level);
 
     elapsedTime = 0;
     health = 100;

@@ -8,19 +8,44 @@ const LEVELS = [
     id: 1,
     name: "Gate Alpha Pushback",
     difficulty: "Easy",
-    description: "Straightforward tow from Gate A1 to the taxiway centerline.",
-    objective: "Level 1: Tow the aircraft straight east into the Taxiway A target zone.",
+    description: "Beginner shift: 1 aircraft, 1 gate, straight route, minimal traffic.",
+    objective: "Level 1: Connect FL-101 (press E) and tow it straight east to GATE B2.",
     theme: "day",
-    tugStart: { x: 240, y: 310, angle: 0 },
-    target: { x: 860, y: 310, width: 150, height: 110, angle: 0, label: "TAXIWAY A" },
+    tugStart: { x: 280, y: 310, angle: 0 },
+    aircraft: [
+      {
+        id: "ac-1",
+        callsign: "FL-101",
+        x: 205,
+        y: 310,
+        angle: 0,
+        color: "#0284c7",
+        assignedGate: { x: 860, y: 310, width: 150, height: 110, angle: 0, label: "GATE B2" }
+      }
+    ],
+    traffic: [
+      {
+        id: "tf-l1",
+        x: 160,
+        y: 542,
+        dir: 1,
+        speed: 45,
+        currentSpeed: 45,
+        minX: 40,
+        maxX: 1060,
+        w: 40,
+        h: 16,
+        color: "#0284c7",
+        label: "BAG",
+        yielding: false
+      }
+    ],
+    target: { x: 860, y: 310, width: 150, height: 110, angle: 0, label: "GATE B2" },
     taxiLines: [
-      { x1: 120, y1: 310, x2: 980, y2: 310 },
-      { x1: 860, y1: 120, x2: 860, y2: 500 }
+      { x1: 120, y1: 310, x2: 960, y2: 310 }
     ],
     obstacles: [
-      { x: 60, y: 60, w: 220, h: 110, type: "terminal", label: "TERMINAL A" },
       { x: 460, y: 120, w: 70, h: 36, type: "truck", label: "FUEL" },
-      { x: 460, y: 470, w: 70, h: 36, type: "cart", label: "BAG" },
       { x: 650, y: 205, w: 18, h: 18, type: "cone" },
       { x: 650, y: 397, w: 18, h: 18, type: "cone" }
     ]
