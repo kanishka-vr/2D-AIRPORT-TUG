@@ -52,19 +52,41 @@
         <!-- Menu / Level Select Overlay -->
         <div id="overlay-menu" class="overlay active">
           <div class="panel">
-            <p class="eyebrow">GROUND OPERATIONS</p>
-            <h2>2D Airport Tug</h2>
-            <p class="subtitle">Push and tow aircraft safely from gate to taxiway without hitting apron obstacles.</p>
+            <p class="eyebrow">GROUND OPERATIONS • 4 SHIFTS</p>
+            <h2 class="hero-title">Airport-Tug</h2>
+            <p class="subtitle">Connect, push, and tow aircraft safely to their assigned gates before time runs out.</p>
+
+            <div class="start-actions">
+              <button id="btn-start-play" class="btn btn-primary btn-lg" type="button">▶ Play</button>
+              <button id="btn-instructions" class="btn btn-secondary btn-lg" type="button">Instructions</button>
+              <button id="btn-start-restart" class="btn btn-secondary btn-lg" type="button">↻ Restart</button>
+            </div>
 
             <div id="level-grid" class="level-grid"></div>
+          </div>
+        </div>
 
-            <div class="controls-legend">
-              <span><kbd>W</kbd>/<kbd>↑</kbd> Forward</span>
-              <span><kbd>S</kbd>/<kbd>↓</kbd> Reverse</span>
-              <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Steer</span>
-              <span><kbd>E</kbd> Connect / Release</span>
+        <!-- Instructions Overlay -->
+        <div id="overlay-instructions" class="overlay">
+          <div class="panel panel-compact">
+            <p class="eyebrow">HOW TO PLAY</p>
+            <h2>Instructions</h2>
+            <ul class="instructions-list">
+              <li>Use <strong>Arrow Keys</strong> / <strong>WASD</strong> (or on-screen arrows) to drive smoothly.</li>
+              <li>Drive near a waiting aircraft's pulsing nose beacon and press <strong>E</strong> to connect.</li>
+              <li>Follow the yellow dashed guide line to its <strong>assigned gate</strong> and slow down to deliver.</li>
+              <li>Avoid obstacles, parked aircraft, and moving traffic to keep your hull intact and score high.</li>
+              <li>Complete all deliveries before the <strong>countdown timer</strong> reaches 00:00.</li>
+            </ul>
+            <div class="controls-legend" style="margin-bottom: 18px;">
               <span><kbd>Space</kbd> Brake</span>
+              <span><kbd>E</kbd> Connect</span>
+              <span><kbd>P</kbd> Pause</span>
+              <span><kbd>M</kbd> Sound</span>
               <span><kbd>R</kbd> Restart</span>
+            </div>
+            <div class="panel-actions">
+              <button id="btn-close-instructions" class="btn btn-primary" type="button">Back to Menu</button>
             </div>
           </div>
         </div>

@@ -15,6 +15,7 @@
 
   const overlays = {
     menu: document.getElementById("overlay-menu"),
+    instructions: document.getElementById("overlay-instructions"),
     paused: document.getElementById("overlay-pause"),
     complete: document.getElementById("overlay-complete"),
     gameover: document.getElementById("overlay-gameover")
@@ -1323,6 +1324,10 @@
   });
 
   if (btnSound) btnSound.addEventListener("click", toggleSound);
+  document.getElementById("btn-start-play").addEventListener("click", () => startLevel(0));
+  document.getElementById("btn-start-restart").addEventListener("click", () => startLevel(currentLevelIndex));
+  document.getElementById("btn-instructions").addEventListener("click", () => showOverlay("instructions"));
+  document.getElementById("btn-close-instructions").addEventListener("click", () => showOverlay("menu"));
   document.getElementById("btn-restart").addEventListener("click", () => startLevel(currentLevelIndex));
   document.getElementById("btn-pause").addEventListener("click", togglePause);
   document.getElementById("btn-menu").addEventListener("click", () => setState("menu"));
