@@ -24,6 +24,8 @@
   const levelGrid = document.getElementById("level-grid");
   const completeTitle = document.getElementById("complete-title");
   const completeSummary = document.getElementById("complete-summary");
+  const gameoverTitle = document.getElementById("gameover-title");
+  const gameoverSummary = document.getElementById("gameover-summary");
   const btnNextLevel = document.getElementById("btn-next-level");
 
   // Input state
@@ -354,8 +356,15 @@
     if (newState === "menu") showOverlay("menu");
     else if (newState === "paused") showOverlay("paused");
     else if (newState === "complete") showOverlay("complete");
-    else if (newState === "gameover") showOverlay("gameover");
-    else showOverlay(null);
+    else if (newState === "gameover") {
+      if (gameoverTitle) {
+        gameoverTitle.textContent = remainingTime <= 0 ? "Time's Up!" : "Too Much Damage";
+      }
+      if (gameoverSummary) {
+        gameoverSummary.textContent = `Final Score: ${Math.round(score)} • Time Left: ${formatTime(remainingTime)} • Hull: ${Math.max(0, Math.round(health))}%`;
+      }
+      showOverlay("gameover");
+    } else showOverlay(null);
   }
 
   function loadLevel(index) {
